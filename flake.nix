@@ -78,6 +78,19 @@
             else
               prev.libcap_ng;
         })
+        # nixpkgs' cargo setup hook exports AWS_LC_SYS_USE_SYSTEM=1 for every Rust
+        # build, so aws-lc-sys refuses to vendor AWS-LC and needs it as a build input.
+        # anyrun pulls in aws-lc-sys transitively but doesn't list aws-lc.
+        (final: prev: {
+          anyrun =
+            prev.lib.warnIf (prev.lib.elem final.aws-lc prev.anyrun.buildInputs)
+              "nixpkgs' anyrun now lists aws-lc itself; drop the anyrun overlay in flake.nix."
+              (
+                prev.anyrun.overrideAttrs (old: {
+                  buildInputs = old.buildInputs ++ [ final.aws-lc ];
+                })
+              );
+        })
         inputs.niri.overlays.niri
       ];
       mkSystem =

@@ -280,7 +280,6 @@ in
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
     extraLv2Packages = [ pkgs.ldacbt ];
     wireplumber.extraLv2Packages = [ pkgs.ldacbt ];
     # The RTL8852BE shares one antenna between wifi and bluetooth, and its coex
