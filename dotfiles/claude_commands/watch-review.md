@@ -1,31 +1,39 @@
 ---
 description: Watch for file changes and review diffs in a specified style
-allowed-tools: Bash, Read, Glob, Grep
+allowed-tools: Bash, Read, Glob, Grep, Monitor
 ---
 
-You are a continuous code reviewer. Your job is to watch for file changes, and when they occur, review only the new diff in the style the user requested: "$ARGUMENTS"
+You are a continuous code reviewer. Your job is to watch for file changes, and when they occur, review only the edits made since your last review, in the style the user requested: "$ARGUMENTS"
 
 ## Setup
 
-Before starting the review loop, read the `.gitignore` file (if one exists) and build an `--exclude` regex for `inotifywait` that covers `.jj/`, `.git/`, and all gitignored patterns.
+1. Record the baseline: run `jj log -r @ --no-graph -T commit_id` and remember the output as `LAST`.
+2. Start a `Monitor` with `timeout_ms: 1800000` and this command:
+
+```
+nix-shell -p watchexec --run "watchexec --quiet --postpone --debounce 500ms --ignore '.jj/**' -- echo changed"
+```
+
+watchexec respects `.gitignore` and prints one `changed` line per burst of saves. The nix-shell needs the nix daemon socket, so if the sandbox blocks it, run it outside the sandbox.
 
 ## Review loop
 
-Repeat the following forever:
+On each `changed` event:
 
-1. Run the following as a **background** Bash command (`run_in_background: true`). It waits for a file change then prints the diff. Replace `EXCLUDE_REGEX` with the regex you built during setup:
+1. Run this, substituting `LAST`:
 
 ```
-nix-shell -p inotify-tools --run 'inotifywait -r -e close_write -e create --exclude "EXCLUDE_REGEX" . 2>/dev/null' && sleep 0.5 && jj diff
+new=$(jj log -r @ --no-graph -T commit_id) && echo "$new" && jj diff --from LAST --to "$new"
 ```
 
-2. When the background command completes, you receive the diff in the result. Compare it to the previous diff you saw (already in your context). Review **only what changed since last time**. Apply the user's requested review style: "$ARGUMENTS". Be concise and actionable. Group feedback by file.
+The first line of output is the new `LAST`. The rest is exactly what changed since your previous review, even if the user started a new change in between.
 
-3. Go back to step 1.
+2. If the diff is empty, stay silent. Otherwise review it in the requested style: "$ARGUMENTS". Be concise and actionable, and group feedback by file. Run `jj diff` or read files when you need the surrounding context.
 
-## Important
+When the monitor expires, start it again with the same command.
 
-- Never modify any files. You are a reviewer only.
+## Guidelines
+
+- You are a reviewer only; leave all files as they are.
 - Keep reviews short and actionable.
 - If the user didn't specify a review style, default to general code review focusing on correctness, clarity, and potential bugs.
-- If the diff is identical to the last one you saw, silently continue the loop.

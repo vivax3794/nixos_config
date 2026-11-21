@@ -155,7 +155,9 @@ in
   };
 
   networking.firewall.checkReversePath = "loose";
-  networking.firewall.trustedInterfaces = [ "tailscale0" ];
+  # Proton VPN's NAT only lets the single forwarded port through to proton0,
+  # so trusting the interface admits torrent peers without tracking the port number.
+  networking.firewall.trustedInterfaces = [ "tailscale0" "proton0" ];
 
   time.timeZone = "Europe/Oslo";
   i18n.defaultLocale = "en_US.UTF-8";

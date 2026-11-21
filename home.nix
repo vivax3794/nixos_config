@@ -237,6 +237,7 @@ in
     };
   };
   programs.gh.enable = true;
+  programs.gh-dash.enable = true;
 
   programs.btop = {
     enable = true;
@@ -406,6 +407,26 @@ in
   home.file.".claude/settings.json".text = builtins.toJSON {
     showThinkingSummaries = true;
     effortLevel = "high";
+    permissions.allow = [
+      "Bash(ruff format --check *)"
+      "Bash(ruff check)"
+      "Bash(cargo fmt --check *)"
+      "Bash(adb devices)"
+      "Bash(adb logcat *)"
+      "Bash(jj log *)"
+      "Bash(jj st *)"
+      "Bash(jj status *)"
+      "Bash(jj diff *)"
+      "Bash(jj show *)"
+      "Bash(jj bookmark list *)"
+      "Bash(jj op log *)"
+    ];
+    sandbox = {
+      enabled = true;
+      autoAllowBashIfSandboxed = true;
+      # `nix develop` / `nix-shell` talk to the daemon to build and fetch.
+      network.allowUnixSockets = [ "/nix/var/nix/daemon-socket/socket" ];
+    };
   };
 
   fonts.fontconfig.enable = true;

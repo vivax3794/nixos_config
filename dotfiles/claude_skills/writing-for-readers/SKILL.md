@@ -1,6 +1,6 @@
 ---
 name: writing-for-readers
-description: Use when writing or editing code comments, docs, READMEs, commit messages, UI text, tooltips, tutorials or store copy. Keeps text written for its future reader instead of for the current conversation.
+description: Use when writing or editing code comments, docs, READMEs, commit messages, CLI help, UI text, tooltips, tutorials or store copy. Keeps text written for its future reader instead of for the current conversation.
 ---
 
 # Writing for readers
@@ -15,33 +15,34 @@ Never put in comments, docs or UI text:
 
 - **Justifications of your choices.** `// Using a HashMap for O(1) lookups` defends a decision to the reviewer. Reasons for a change go in the commit message or PR description.
 - **Change narration.** `// Fixed: now handles empty input`, `// Updated to use the new API`. Meaningless to anyone who wasn't there.
-- **Reassurance about fixed problems.** "Empties into the silo by itself", "won't overwrite your settings", "cars reroute around the banned turn". Describing the absence of a bug only makes sense to someone who saw the bug, and it plants the worry in everyone else.
+- **Reassurance about fixed problems.** "Won't overwrite your existing config", "no longer leaks file handles". Describing the absence of a bug only makes sense to someone who saw the bug, and it plants the worry in everyone else.
+- **Answers to objections nobody raised.** `// Note: this clone is intentional`, "This is safe because...", "This isn't a limitation, it's a design choice". Inventing a doubt in order to dismiss it draws attention to exactly what you wanted the reader to skip. Keep such a note only where a real reader would get it wrong, and then give the reason: `// must clone: the guard is dropped before use, see #142`.
 - **Paths not taken.** Don't document that an approach doesn't work because it failed during implementation. It may have failed for an unrelated reason, so the comment can be false. Only warn against an approach if a competent reader would plausibly reach for it, and only if you know why it fails.
-- **The change request in third person.** If the user asked for "make X an upgrade and start the player with a worse one", the description should not read as that diff.
+- **The change request in third person.** If the user asked "make the retry limit configurable and default it lower", the docs should describe the option and its default, not read as that diff ("The retry limit is now configurable and defaults to a lower value").
 
-Tell words to check for: *now, no longer, instead of, without having to, automatically, by itself, always, won't, don't worry*. Each one means something only relative to a previous state or a worry. Not every hit is wrong; most are worth a second look.
+Tell words to check for: *now, no longer, instead of, without having to, automatically, by itself, always, won't, don't worry*. Each one means something only relative to a previous state or a worry. Also *note that, intentional, safe, important, crucial, key insight*, which usually mark an imagined objection or a dramatic reveal. Not every hit is wrong; most are worth a second look.
 
 ## Code comments
 
-Comment only what the code can't say: invariants, non-obvious why, workarounds for external bugs (with a link if possible), and constraints that would be easy to violate. Don't restate what the code does. Don't docstring self-explanatory functions.
+Comment only what the code can't say: invariants, non-obvious why, workarounds for external bugs (with a link if possible), and constraints that would be easy to violate. Don't restate what the code does, and don't narrate steps (`// Now we parse the header`). Don't docstring self-explanatory functions.
 
 ## Docs
 
 - Order by what the reader needs at that moment, not by how the system works internally or the order things happen. The most important fact goes first, not at the end of a narrative.
-- State facts so they can be scanned. "Outputs: 2, rear" beats a sentence describing belts carrying dust away.
-- Use the reader's vocabulary, not the data model's. "Transactions your bank didn't list", not "covered by an export but not in it".
-- Describe outcomes and decisions, not mechanisms. "Pick this if downloads broke and you want the fix early", not the state machine behind it.
+- State facts so they can be scanned. "Default: 30 s. Max: 300 s." beats a sentence about how the timeout is applied.
+- Use the reader's vocabulary, not the data model's. "Files changed since the last build", not "entries whose hash diverges from the manifest".
+- Describe outcomes and decisions, not mechanisms. "Use the nightly channel if you need a fix before the next release", not the release pipeline behind it.
 - Exact numbers and limits are valuable. Prose descriptions of things the reader can see are not.
 
-## UI text, tooltips and game text
+## UI text, tooltips, CLI help and game text
 
-- **If the user can observe it, it doesn't need text.** Text is for what's hidden: costs, limits, maxima, rules with delayed or ambiguous feedback. "Changing or removing is free" and "max six" earn their place. "Cars reroute" and "you start with one slot" don't.
-- **Write for the moment it's read.** A build tooltip answers whether and where to place something: what it does, cost, anything affecting placement. Operating instructions belong where the thing is used.
-- **Don't restate the label.** "Yield — gives way", "Edit phases — Build the phases yourself", "Reward for reaching a new stage" under a "Stage unlocked" header. An empty subtitle is better than a tautology. Not every slot needs filling.
+- **If the user can observe it, it doesn't need text.** Text is for what's hidden: costs, limits, maxima, rules with delayed or ambiguous feedback. "Changing this later is free" and "max 6 per project" earn their place. "The list updates when you add an item" doesn't.
+- **Write for the moment it's read.** A tooltip on a button answers whether to press it: what it does, what it costs, whether it can be undone. Operating instructions belong where the thing is used.
+- **Don't restate the label.** "Delete: deletes the item", `--verbose    Enable verbose output`, a "Settings" header with "Configure your settings" under it. An empty subtitle is better than a tautology. Not every slot needs filling.
 - **Don't explain affordances.** If it looks clickable, don't say "click to edit".
-- **Don't mention what the UI already enforces.** "Needs the tool" on an item that's hidden without the tool can only be read by people who have it.
-- **The one sentence carrying a real rule must be unambiguous.** Reread it as someone who doesn't know the answer. "Holds the green while nobody is waiting" has three readings; "Skips roads with no cars waiting" has one.
-- **Prefer UI over text** for numbers: a counter like "Tool Belt (1/6)" beats a sentence about slots.
+- **Don't mention what the UI already enforces.** "Requires admin" on a button only admins can see is read only by admins.
+- **The one sentence carrying a real rule must be unambiguous.** Reread it as someone who doesn't know the answer. "Syncs when idle" has several readings (idle app, idle machine, no pending edits); "Syncs after 5 minutes without edits" has one.
+- **Prefer UI over text** for numbers: a counter like "Seats (3/10)" beats a sentence about seat limits.
 
 ## Style patterns to avoid
 
@@ -49,8 +50,8 @@ Comment only what the code can't say: invariants, non-obvious why, workarounds f
 - **Punchline closers.** A short aphoristic sentence ending every paragraph ("Staying online is the hard part."). Use it rarely, where it says something.
 - **"Not X, but Y" contrasts** unless they correct a real, likely misconception.
 - **Compression instead of selection.** Three facts in one sentence joined by colons, semicolons and dashes. Cut facts instead, or use two plain sentences.
-- **Jargon from the implementation** ("forbidden movement", "spawn", "meters a side street") in player- or user-facing text.
-- **Fake-casual voice** ("ride nightly") that doesn't match the surrounding text.
+- **Jargon from the implementation** ("hydrate", "reconcile", "tombstoned") in user-facing text.
+- **Fake-casual voice** ("just pop in your key and you're off") that doesn't match the surrounding text.
 - **Uniform density.** If everything gets explained, nothing stands out. Most text should be bare; the rare surprising rule gets a sentence.
 
 ## Process
