@@ -99,7 +99,6 @@ in
       # JAVA BS
       maven
       openjdk25
-      (pkgs.callPackage ./packet-tracer.nix { })
       moonlight-qt
     ]
     ++ lib.optionals isDesktop [
@@ -110,16 +109,6 @@ in
       eden
       qbittorrent
     ];
-
-  programs.vscode = {
-    enable = true;
-    package = pkgs.vscode.fhsWithPackages (
-      ps: with ps; [
-        dotnet-runtime_8
-      ]
-    );
-    mutableExtensionsDir = true; # lets you install CWTools from marketplace
-  };
 
   # Fastfetch
   programs.fastfetch = {
@@ -159,7 +148,8 @@ in
     enable = true;
     enableFishIntegration = true;
     settings = {
-      format = "$directory$custom$cmd_duration\n$character";
+      format = "$hostname$directory$custom$cmd_duration\n$character";
+      hostname.style = "bold ${theme.colors.orange}";
       direnv.disabled = false;
       custom.jj = {
         when = "${

@@ -1,7 +1,9 @@
 # Smart terminal feature:
-# - Mod+T: If kitty is focused, open new kitty instance in the focused shell's cwd; otherwise launch kitty
+# - Mod+T: If kitty is focused, open a new os-window in the focused window's cwd; otherwise launch kitty
 # - Ctrl+T in kitty: Open new os-window in current dir (kitty-native)
-# Requires kitty remote control (socket-only) to reliably query the focused window's cwd.
+# - `ssh` goes through the ssh kitten, so both bindings open the new window on the same remote host and
+#   directory, reusing the existing connection.
+# Requires kitty remote control (socket-only) so Mod+T can ask the focused kitty instance to do the launch.
 { pkgs, lib, ... }:
 
 let
@@ -11,14 +13,8 @@ let
     focused=$(${lib.getExe pkgs.niri-unstable} msg focused-window 2>/dev/null)
     if echo "$focused" | ${lib.getExe pkgs.ripgrep} -q 'App ID: "kitty"'; then
       kitty_pid=$(echo "$focused" | ${pkgs.gawk}/bin/awk '/PID:/ {print $2}')
-      socket="unix:/tmp/kitty-$kitty_pid"
-      # Query the focused kitty window's shell pid via remote control
-      shell_pid=$(${lib.getExe pkgs.kitty} @ --to "$socket" ls 2>/dev/null \
-        | ${pkgs.jq}/bin/jq -r '.[].tabs[].windows[] | select(.is_focused) | .pid')
-      if [ -n "$shell_pid" ] && [ -d "/proc/$shell_pid/cwd" ]; then
-        cwd=$(readlink "/proc/$shell_pid/cwd")
-        exec ${lib.getExe pkgs.kitty} --directory "$cwd"
-      fi
+      ${lib.getExe pkgs.kitty} @ --to "unix:/tmp/kitty-$kitty_pid" \
+        launch --type=os-window --cwd=current >/dev/null 2>&1 && exit 0
     fi
     exec ${lib.getExe pkgs.kitty}
   '';
@@ -30,4 +26,5 @@ in
     allow_remote_control = "socket-only";
     listen_on = kittySocket;
   };
+  programs.fish.functions.ssh = "kitten ssh $argv";
 }
