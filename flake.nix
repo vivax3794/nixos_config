@@ -25,6 +25,10 @@
     niri = {
       url = "github:sodiboo/niri-flake";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.niri-unstable = {
+        url = "github:vivax3794/niri/fork";
+        flake = false;
+      };
     };
     fenix = {
       url = "github:nix-community/fenix";

@@ -208,15 +208,16 @@
     "niri-unstable": {
       "flake": false,
       "locked": {
-        "lastModified": 1785701241,
-        "narHash": "sha256-ircVOzPWRircI39ac/tqJajr5OoJxEVrDlBb05TULEk=",
-        "owner": "YaLTeR",
+        "lastModified": 1796520162,
+        "narHash": "sha256-pdZEJAqWx5mDKZJJ33nBlDaiBgOJwxz/pbQwQ9Dl6DA=",
+        "owner": "vivax3794",
         "repo": "niri",
-        "rev": "feb3e43f1475e0865bb89cbd1e898b34d1d2ccf6",
+        "rev": "bdcedcbd2a35b2e84efc2912dc852594663f86c6",
         "type": "github"
       },
       "original": {
-        "owner": "YaLTeR",
+        "owner": "vivax3794",
+        "ref": "fork",
         "repo": "niri",
         "type": "github"
       }

@@ -175,6 +175,9 @@ in
       "wireshark"
     ];
     shell = pkgs.fish;
+    openssh.authorizedKeys.keys = lib.optionals isDesktop [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIgf3RFoGrm8yU85jAUhnIZqYrxP14abWpBsJrDjzIYC viv@laptop"
+    ];
   };
   programs.wireshark.enable = true;
   nix.settings.trusted-users = [
@@ -319,6 +322,10 @@ in
   };
   # SSH can't prompt for an interactive touch — keep sshd on password auth only.
   security.pam.services.sshd.u2fAuth = lib.mkIf isDesktop false;
+  # The YubiKey sits in whichever machine is in use, so remote sudo instead accepts
+  # the laptop's SSH key through the forwarded agent.
+  security.pam.sshAgentAuth.enable = isDesktop;
+  security.pam.services.sudo.sshAgentAuth = isDesktop;
 
   programs.coolercontrol.enable = isDesktop;
   # LACT drives clocks, power limit and undervolting. CoolerControl owns the fan

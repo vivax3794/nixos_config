@@ -162,6 +162,11 @@ in
       };
     };
   };
+  programs.ssh = lib.mkIf isLaptop {
+    enable = true;
+    enableDefaultConfig = false;
+    matchBlocks."desktop desktop.vivax.dev 100.64.0.2".forwardAgent = true;
+  };
   programs.bat = {
     enable = true;
     config.theme = "tokyonight_night";
@@ -248,6 +253,11 @@ in
       pkgs
       ;
   };
+  # niri-flake's typed `settings` rejects options only the niri fork knows about, so they live in
+  # a separate KDL file. mkOptionDefault appends the include to the document rendered from `settings`.
+  programs.niri.config = lib.mkOptionDefault [
+    (inputs.niri.lib.kdl.leaf "include" "${pkgs.writeText "niri-fork.kdl" (import ./dotfiles/niri-fork.nix)}")
+  ];
   services.awww.enable = true;
 
   # Terminal
