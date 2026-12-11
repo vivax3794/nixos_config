@@ -21,8 +21,6 @@ in
   imports = [
     ./cachix.nix
     ./hardware/${host}.nix
-    ./features/immich-machine-learning.nix
-    ./features/immich-offload.nix
     ./features/beszel-agent.nix
     inputs.niri.nixosModules.niri
   ];

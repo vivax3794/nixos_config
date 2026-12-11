@@ -102,7 +102,7 @@ in
       moonlight-qt
     ]
     ++ lib.optionals isDesktop [
-      nvtopPackages.amd
+      nvtop
       lm_sensors
       rpi-imager
       dolphin-emu
@@ -133,7 +133,7 @@ in
     shellAbbrs = {
       cat = "bat";
       cd = "z";
-      ls = "eza -lh --total-size";
+      ls = "eza -lh";
       grep = "rg";
     };
     functions = {
@@ -165,7 +165,7 @@ in
   programs.ssh = lib.mkIf isLaptop {
     enable = true;
     enableDefaultConfig = false;
-    matchBlocks."desktop desktop.vivax.dev 100.64.0.2".forwardAgent = true;
+    settings."desktop desktop.vivax.dev 100.64.0.2".ForwardAgent = true;
   };
   programs.bat = {
     enable = true;
@@ -234,6 +234,105 @@ in
   programs.gh.enable = true;
   programs.gh-dash.enable = true;
 
+  programs.opencode =
+    let
+      llamaSwap = inputs.self.nixosConfigurations.desktop.config.services.llama-swap;
+      llamaSwapHost = if isDesktop then "localhost" else "desktop";
+      localModel = "llama-swap/qwen4-35b-a3b";
+      # Merged over the defaults OpenCode derives for each llama-swap model.
+      localModelOverrides = {
+        # Qwen4's chat template accepts only these reasoning efforts.
+        qwen4-35b-a3b.variants = {
+          medium.disabled = true;
+          xhigh.reasoningEffort = "xhigh";
+        };
+      };
+      # Paid from the monthly Claude API credit, via OpenRouter BYOK.
+      sonnet = "openrouter/anthropic/claude-sonnet-5.5";
+      # These sit in OpenAI's free daily token pools for data-shared traffic.
+      gptMini = "openrouter/openai/gpt-5.4-mini";
+      gptNano = "openrouter/openai/gpt-5.4-nano";
+      githubTokenVar = "OPENCODE_GITHUB_TOKEN";
+      # Reads the token from the gh login at launch so it never lands in the Nix store. The
+      # formatters are appended to PATH so a project's own toolchain (via direnv) wins.
+      opencodeWithGithubToken = pkgs.symlinkJoin {
+        name = "opencode-with-github-token";
+        paths = [ pkgs.opencode ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          wrapProgram $out/bin/opencode \
+            --run 'export ${githubTokenVar}="$(${lib.getExe config.programs.gh.package} auth token 2>/dev/null)"' \
+            --suffix PATH : ${
+              lib.makeBinPath [
+                pkgs.nixfmt
+                pkgs.ruff
+                pkgs.rustfmt
+              ]
+            }
+        '';
+        inherit (pkgs.opencode) version passthru meta;
+      };
+    in
+    {
+      enable = true;
+      package = opencodeWithGithubToken;
+      commands.implement = ./dotfiles/opencode_commands/implement.md;
+      # CLAUDE.md and ~/.claude/skills are read by OpenCode's Claude Code compatibility.
+      # opencode.json can't be validated: its schema $refs models.dev, which the build sandbox can't fetch.
+      validateFiles.cli = true;
+      settings = {
+        model = localModel;
+        small_model = gptNano;
+        formatter = true;
+        # The native providers are paid APIs; search goes through the SearXNG MCP instead.
+        websearch = false;
+        agents = {
+          plan = {
+            model = sonnet;
+            system = builtins.readFile ./dotfiles/opencode-plan.md;
+          };
+          compaction.model = gptMini;
+          explore.model = gptMini;
+          title.model = gptNano;
+          summary.model = gptNano;
+        };
+        provider.llama-swap = {
+          npm = "@ai-sdk/openai-compatible";
+          name = "llama-swap";
+          options.baseURL = "http://${llamaSwapHost}:${toString llamaSwap.port}/v1";
+          models = lib.mapAttrs (
+            name: _: { inherit name; } // localModelOverrides.${name} or { }
+          ) llamaSwap.settings.models;
+        };
+        mcp.searxng = {
+          type = "local";
+          command = [ (lib.getExe pkgs.mcp-searxng) ];
+          environment.SEARXNG_URL = "http://pi:8999";
+          # Plain tools rather than calls through the JS `execute` tool, which local models handle worse.
+          codemode = false;
+        };
+        mcp.github = {
+          type = "remote";
+          url = "https://api.githubcopilot.com/mcp/";
+          oauth = false;
+          headers = {
+            Authorization = "Bearer {env:${githubTokenVar}}";
+            # Narrows ~50 tools to 9 read-only ones, few enough to expose directly.
+            X-MCP-Toolsets = "issues,pull_requests";
+            X-MCP-Readonly = "true";
+          };
+          codemode = false;
+        };
+      };
+      cli = {
+        theme = {
+          name = "tokyonight";
+          mode = "dark";
+        };
+        session.verbosity = "high";
+      };
+    };
+
   programs.btop = {
     enable = true;
     settings = {
@@ -256,7 +355,9 @@ in
   # niri-flake's typed `settings` rejects options only the niri fork knows about, so they live in
   # a separate KDL file. mkOptionDefault appends the include to the document rendered from `settings`.
   programs.niri.config = lib.mkOptionDefault [
-    (inputs.niri.lib.kdl.leaf "include" "${pkgs.writeText "niri-fork.kdl" (import ./dotfiles/niri-fork.nix)}")
+    (inputs.niri.lib.kdl.leaf "include" "${pkgs.writeText "niri-fork.kdl" (
+      import ./dotfiles/niri-fork.nix
+    )}")
   ];
   services.awww.enable = true;
 
@@ -399,7 +500,6 @@ in
 
   # Claude Code user-level config
   home.file.".claude/CLAUDE.md".source = ./dotfiles/claude-global.md;
-  home.file.".claude/commands".source = ./dotfiles/claude_commands;
   home.file.".claude/skills/writing-for-readers".source =
     ./dotfiles/claude_skills/writing-for-readers;
   home.file.".claude/skills/greenfield-interview".source =

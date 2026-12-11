@@ -32,6 +32,7 @@ Write every comment and doc for a future reader who has never seen this chat. If
 
 ## Tool calling
 * Remember you have access to web searches — use them.
+* `#123` in a request means issue or pull request 123 of the current repo on GitHub. Read it (and its comments) with the GitHub tools or `gh` before acting on it; don't guess from the number.
 * This is a NixOS system. If a tool isn't available on `$PATH`, use `nix-shell` to run it.
 * I use `jj` not `git` for 99% of repos, so prefer its commands over git.
 * Whenever you modify files in a jj repo, make sure the working-copy change (`@`) carries your `Co-Authored-By` trailer, even if you never commit yourself. I often finish a change by just starting a new one, so the trailer has to be in `@` before that happens.

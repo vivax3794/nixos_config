@@ -27,6 +27,7 @@ nix flake check
 - `theme.nix` — Shared color palette and font, imported by other modules
 - `waybar.nix` + `dotfiles/waybar.css` — Status bar config
 - `fastfetch.nix` — System info display
+- `llm.nix` — Local LLMs (desktop): llama-swap serving llama.cpp models on demand from a declared list
 - `it87-patch.nix` — Custom kernel module derivation (desktop hardware sensors)
 - `cachix.nix` + `cachix/` — Binary cache configuration
 
