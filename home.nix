@@ -504,6 +504,8 @@ in
     ./dotfiles/claude_skills/writing-for-readers;
   home.file.".claude/skills/greenfield-interview".source =
     ./dotfiles/claude_skills/greenfield-interview;
+  home.file.".claude/skills/docs-reader-test".source =
+    ./dotfiles/claude_skills/docs-reader-test;
   home.file.".claude/settings.json".text = builtins.toJSON {
     showThinkingSummaries = true;
     effortLevel = "high";

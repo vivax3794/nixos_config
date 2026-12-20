@@ -1,13 +1,12 @@
 echo "=== NIX ==="
 echo "--- cleaning store ---"
 sudo nix-collect-garbage --delete-old
-echo "--- optimizing store ---"
-sudo nix-store --optimize
 
 echo "=== DOCKER ==="
 docker stop --all
 docker rm --all
 docker system prune --all --volumes --force
+podman system reset -f
 
 echo "=== LOGS ==="
 sudo journalctl --vacuum-size=100M
