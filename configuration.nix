@@ -185,6 +185,10 @@ in
   ];
   nix.settings.auto-optimise-store = true;
   programs.fish.enable = true;
+  programs.nh = {
+    enable = true;
+    flake = "/etc/nixos";
+  };
 
   nixpkgs.config.allowUnfree = true;
   nixpkgs.config.rocmSupport = isDesktop;

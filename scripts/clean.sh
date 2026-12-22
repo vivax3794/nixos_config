@@ -1,6 +1,6 @@
 echo "=== NIX ==="
 echo "--- cleaning store ---"
-sudo nix-collect-garbage --delete-old
+nh clean all
 
 echo "=== DOCKER ==="
 docker stop --all

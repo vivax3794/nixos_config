@@ -71,6 +71,7 @@ in
       cachix
       hyfetch
       nixfmt-tree
+      nix-output-monitor
       killall
       eza
       ripgrep
@@ -122,7 +123,7 @@ in
     preferAbbrs = true;
     shellInit = ''
       set fish_greeting
-      abbr --add nsp --set-cursor 'nix-shell -p % --run fish'
+      abbr --add nsp --set-cursor 'nom-shell -p % --run fish'
     ''
     + builtins.readFile (
       builtins.fetchurl {
@@ -137,7 +138,7 @@ in
       grep = "rg";
     };
     functions = {
-      nsr = "nix-shell -p $argv[1] --run $argv[1]";
+      nsr = "nom-shell -p $argv[1] --run $argv[1]";
       claude = "command claude --settings ${claudeReviewSettings} $argv";
       vibe = "command claude --permission-mode auto $argv";
     };
@@ -186,6 +187,20 @@ in
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
+    # Wraps nix-direnv's internal `_nix` so building a dev shell draws through nom. stdout
+    # stays on fd 3 because nix-direnv captures the printed environment from it. If
+    # nix-direnv drops `_nix`, this definition goes unused and builds show plain logs again.
+    stdlib = ''
+      _nix() {
+        if [[ $1 == print-dev-env ]]; then
+          { "$_nix_direnv_nix" --no-warn-dirty --extra-experimental-features "nix-command flakes" \
+              --log-format internal-json -v "$@" 2>&1 >&3 \
+              | ${lib.getExe pkgs.nix-output-monitor} --json >&2; } 3>&1
+          return "''${PIPESTATUS[0]}"
+        fi
+        "$_nix_direnv_nix" --no-warn-dirty --extra-experimental-features "nix-command flakes" "$@"
+      }
+    '';
   };
 
   # Neovim

@@ -19,9 +19,9 @@ let
   # Tailscale MagicDNS name; sshd on the desktop only listens through tailscale0.
   desktopHost = "desktop";
   desktopHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMv+zvRb2iUPSvCaDe4qXo+AMM6kvyXNUj5zBkvFdf7h";
-  desktopMaxJobs = 8;
-  # Keeps the laptop from stalling on SSH before falling back to building locally
-  # when the desktop is off.
+  # One job per desktop thread, since most builds use only part of the CPU.
+  desktopMaxJobs = 32;
+  # Fails fast when the desktop is off instead of stalling on SSH.
   connectTimeoutSeconds = 3;
 in
 lib.mkMerge [
@@ -42,6 +42,10 @@ lib.mkMerge [
     })
     (lib.mkIf isLaptop {
       nix.distributedBuilds = true;
+      # With local slots free, Nix builds locally whenever the desktop is momentarily
+      # full, which lands arbitrary large builds on the laptop. Building only remotely
+      # keeps them on the desktop; when it's unreachable, pass `--max-jobs auto`.
+      nix.settings.max-jobs = 0;
       nix.settings.builders-use-substitutes = true;
       nix.buildMachines = [
         {
@@ -60,9 +64,12 @@ lib.mkMerge [
         }
       ];
       programs.ssh.knownHosts.${desktopHost}.publicKey = desktopHostKey;
+      # Away from home, outputs come back through the desktop's slow upload, and Nix
+      # sends them uncompressed.
       programs.ssh.extraConfig = ''
         Host ${desktopHost}
           ConnectTimeout ${toString connectTimeoutSeconds}
+          Compression yes
       '';
     })
   ]
