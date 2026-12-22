@@ -22,6 +22,7 @@ in
     ./cachix.nix
     ./hardware/${host}.nix
     ./features/beszel-agent.nix
+    ./features/remote-build.nix
     inputs.niri.nixosModules.niri
   ];
 
