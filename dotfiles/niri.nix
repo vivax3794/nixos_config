@@ -344,8 +344,17 @@ in
     "Mod+W".action.toggle-column-tabbed-display = { };
     "Mod+Shift+S".action.spawn = [
       (toString (
+        let
+          selectRegion = pkgs.writeShellScript "screenshot-select-region" ''
+            ${lib.getExe pkgs.grim} -g "$(${lib.getExe pkgs.slurp})" "$1"
+            ${lib.getExe' pkgs.procps "pkill"} -x wayfreeze
+          '';
+        in
         pkgs.writeShellScript "screenshot-satty" ''
-          ${lib.getExe pkgs.grim} -g "$(${lib.getExe pkgs.slurp})" - | ${lib.getExe pkgs.satty} --filename - --output-filename ~/Pictures/Screenshots/satty-$(date +%Y%m%d-%H%M%S).png
+          capture=$(mktemp --suffix .png)
+          trap 'rm -f "$capture"' EXIT
+          ${lib.getExe pkgs.wayfreeze} --after-freeze-cmd "${selectRegion} $capture"
+          [ -s "$capture" ] && ${lib.getExe pkgs.satty} --filename "$capture" --output-filename ~/Pictures/Screenshots/satty-$(date +%Y%m%d-%H%M%S).png
         ''
       ))
     ];
