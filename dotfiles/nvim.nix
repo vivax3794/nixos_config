@@ -49,6 +49,26 @@ let
     "localisation_synced"
     "localization"
   ];
+
+  # cord's server crate sets `#![deny(warnings)]`, so every new rustc lint
+  # breaks the build.
+  cord-nvim =
+    let
+      cord-server = pkgs.vimPlugins.cord-nvim.cord-server.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/main.rs --replace-fail '#![deny(warnings)]' ""
+        '';
+      });
+    in
+    pkgs.vimPlugins.cord-nvim.overrideAttrs (old: {
+      postPatch = ''
+        substituteInPlace lua/cord/server/fs/init.lua \
+          --replace-fail "or M.get_data_path()" "or '${cord-server}'"
+      '';
+      passthru = old.passthru // {
+        inherit cord-server;
+      };
+    });
 in
 {
   enable = true;
@@ -213,7 +233,10 @@ in
   };
   plugins.nvim-autopairs.enable = true;
   plugins.colorizer.enable = true;
-  plugins.cord.enable = true;
+  plugins.cord = {
+    enable = true;
+    package = cord-nvim;
+  };
   plugins.render-markdown = {
     enable = true;
     settings.code.enabled = false;

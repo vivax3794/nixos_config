@@ -8,10 +8,36 @@
 let
   # nixpkgs.config.rocmSupport is on for the desktop, which would otherwise make this an
   # uncached ROCm build. Vulkan matches ROCm for MoE models on RDNA4.
-  llama-cpp = pkgs.llama-cpp.override {
-    vulkanSupport = true;
-    rocmSupport = false;
-  };
+  llama-cpp =
+    (pkgs.llama-cpp.override {
+      vulkanSupport = true;
+      rocmSupport = false;
+    }).overrideAttrs
+      (old: {
+        cmakeFlags = old.cmakeFlags ++ [
+          (lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" "${shadercSources old.src}")
+        ];
+      });
+
+  # The Vulkan backend builds its own pinned Shaderc and would fetch it at build
+  # time; this assembles the same checkout from the revisions upstream pins.
+  shadercSources =
+    src:
+    let
+      archives = lib.mapAttrs (_: pkgs.fetchurl) (
+        lib.importJSON "${src}/ggml/src/ggml-vulkan/cmake/shaderc/sources.json"
+      );
+    in
+    pkgs.runCommand "ggml-vulkan-shaderc-sources" { } ''
+      unpack() {
+        mkdir -p "$2"
+        tar -xzf "$1" --strip-components=1 -C "$2"
+      }
+      unpack ${archives.shaderc} "$out"
+      unpack ${archives.glslang} "$out/third_party/glslang"
+      unpack ${archives.spirv-tools} "$out/third_party/spirv-tools"
+      unpack ${archives.spirv-headers} "$out/third_party/spirv-headers"
+    '';
 
   idleUnloadSeconds = 5 * 60;
   # Covers the first `-hf` download of a model, which happens inside the health-check window.

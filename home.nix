@@ -32,6 +32,17 @@ let
         --set QT_SCALE_FACTOR 1.25
     '';
   };
+
+  # magpie's build script looks for its vendored nvtop at `$OUT_DIR/../../native`.
+  # nixpkgs stages it in `build/native`, but cargo's newer build-dir layout nests
+  # OUT_DIR one level deeper, so without this link the script tries to download it.
+  missionCenter = pkgs.mission-center.overrideAttrs (old: {
+    postPatch = old.postPatch + ''
+      buildDir=$NIX_BUILD_TOP/source/build/subprojects/magpie/src/debug/build
+      mkdir -p "$buildDir/magpie-platform-linux"
+      ln -s ../native "$buildDir/magpie-platform-linux/native"
+    '';
+  });
 in
 {
   imports = [
@@ -80,7 +91,7 @@ in
 
       # Visual/GUI packages
 
-      mission-center
+      missionCenter
       obsidian
       nautilus
       keymapp
@@ -90,7 +101,9 @@ in
       libresprite
       wineWow64Packages.stable
       winetricks
-      proton-vpn
+      # Its pname differs from the upstream project name, which fails the
+      # metadata check.
+      (proton-vpn.overrideAttrs { dontCheckPythonMetadata = true; })
       trayscale
       # openscad-unstable
     ]

@@ -85,7 +85,7 @@ in
 
   zramSwap = {
     enable = true;
-    memoryPercent = 25;
+    memoryPercent = 50;
   };
 
   networking.hostName = host;
@@ -184,6 +184,14 @@ in
     "@wheel"
   ];
   nix.settings.auto-optimise-store = true;
+  # Builds yield to interactive work, and a build that outgrows memory is
+  # throttled, then killed, instead of the desktop or the `nix` client.
+  nix.daemonCPUSchedPolicy = "batch";
+  nix.daemonIOSchedClass = "idle";
+  systemd.services.nix-daemon.serviceConfig = {
+    MemoryHigh = "70%";
+    MemoryMax = "85%";
+  };
   programs.fish.enable = true;
   programs.nh = {
     enable = true;
@@ -348,7 +356,6 @@ in
   programs.appimage.enable = false;
   programs.appimage.binfmt = true;
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
-  boot.binfmt.preferStaticEmulators = true;
 
   programs.niri = {
     enable = true;
