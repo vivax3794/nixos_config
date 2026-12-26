@@ -389,6 +389,15 @@ in
       ))
     ];
   }
+  # Headsets send either key for the same button, depending on the playback
+  # state they assume, so both toggle.
+  // lib.genAttrs [ "XF86AudioPlay" "XF86AudioPause" ] (_: {
+    action.spawn = [
+      (lib.getExe pkgs.playerctl)
+      "play-pause"
+    ];
+    allow-when-locked = true;
+  })
   // lib.optionalAttrs (host == "laptop") {
     "XF86MonBrightnessUp".action.spawn = [
       "${lib.getExe pkgs.brightnessctl}"

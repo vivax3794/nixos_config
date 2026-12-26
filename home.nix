@@ -12,7 +12,11 @@ let
   isLaptop = host == "laptop";
   theme = import ./theme.nix;
 
-  # Layered on via `--settings` by the `claude` fish wrapper; `vibe` launches without it.
+  # The `claude` fish wrapper is for sessions where every diff gets reviewed, so it layers
+  # on these settings and this prompt; `vibe` launches without them.
+  claudeReviewPrompt = pkgs.writeText "claude-review-prompt.md" ''
+    Always modify files with the Edit/Write tools, never through `sed -i`, `perl -pi`, shell redirection, or a throwaway python script. This holds for repetitive multi-file edits too, where a script would be cheaper: the user reviews every diff, and in-place shell edits hide it.
+  '';
   claudeReviewSettings = (pkgs.formats.json { }).generate "claude-review-settings.json" {
     permissions.ask = [ "Edit" ];
     autoMode.soft_deny = [
@@ -152,7 +156,7 @@ in
     };
     functions = {
       nsr = "nom-shell -p $argv[1] --run $argv[1]";
-      claude = "command claude --settings ${claudeReviewSettings} $argv";
+      claude = "command claude --settings ${claudeReviewSettings} --append-system-prompt-file ${claudeReviewPrompt} $argv";
       vibe = "command claude --permission-mode auto $argv";
     };
   };
@@ -534,9 +538,12 @@ in
     ./dotfiles/claude_skills/greenfield-interview;
   home.file.".claude/skills/docs-reader-test".source =
     ./dotfiles/claude_skills/docs-reader-test;
+  home.file.".claude/skills/annoyances-to-plan".source =
+    ./dotfiles/claude_skills/annoyances-to-plan;
   home.file.".claude/settings.json".text = builtins.toJSON {
     showThinkingSummaries = true;
     effortLevel = "high";
+    autoCompactWindow = 1000000;
     permissions.allow = [
       "Bash(ruff format --check *)"
       "Bash(ruff check)"

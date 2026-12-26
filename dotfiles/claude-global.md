@@ -39,4 +39,3 @@ Write every comment and doc for a future reader who has never seen this chat. If
     * Read the current description with `jj log -r @ --no-graph -T description`. If the trailer is missing, rewrite it with `jj describe -r @ -m "<existing description>\n\nCo-Authored-By: ..."`, keeping the existing text intact. An empty description gets just the trailer.
     * Take the trailer text from the attribution line in the system prompt so the model name stays current.
     * In git repos, there is no uncommitted change to tag, so remind me to add the trailer when you hand back uncommitted changes.
-* Always modify files with the Edit/Write tools, never through `sed -i`, `perl -pi`, shell redirection, or a throwaway python script. This holds for repetitive multi-file edits too, where a script would be cheaper: I review every diff, and in-place shell edits hide it.
